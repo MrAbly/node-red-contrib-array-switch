@@ -1,0 +1,156 @@
+<script type="text/html" data-template-name="array-switch">
+  <div class="form-row">
+    <label for="node-input-name"><i class="fa fa-tag"></i> Name</label>
+    <input type="text" id="node-input-name" placeholder="Name" />
+  </div>
+
+  <hr />
+  <div class="form-row" style="margin-bottom: 5px;">
+    <label><i class="fa fa-list"></i> Routing Rules:</label>
+    <div style="font-size: 12px; color: #666; margin-bottom: 10px;">
+      <i
+        >Note: Enter only the exact property key. Do NOT include
+        "msg.payload".</i
+      >
+    </div>
+  </div>
+  <div class="form-row node-input-rule-container-row">
+    <ol id="node-input-rule-container"></ol>
+  </div>
+
+  <hr />
+  <div class="form-row">
+    <label style="width:auto" for="node-input-sortEnabled">
+      <input
+        type="checkbox"
+        id="node-input-sortEnabled"
+        style="display:inline-block; width:15px; margin:0 5px 0 0;"
+      />
+      Enable output sorting
+    </label>
+  </div>
+  <div class="form-row">
+    <label for="node-input-sortProperty"
+      ><i class="fa fa-sort"></i> Sort Property</label
+    >
+    <input
+      type="text"
+      id="node-input-sortProperty"
+      placeholder="Property key"
+      style="width: 70%;"
+    />
+  </div>
+</script>
+
+<script type="text/html" data-help-name="array-switch">
+  <p>An advanced node to route, filter, and sort arrays of JSON objects.</p>
+
+  <h3>Inputs</h3>
+  <dl class="message-properties">
+    <dt>payload <span class="property-type">array</span></dt>
+    <dd>A JSON array containing the objects you want to filter.</dd>
+  </dl>
+
+  <h3>How to configure</h3>
+  <p>
+    This node processes each object inside <code>msg.payload</code>. You do not
+    need to specify the path to the payload.
+  </p>
+  <ul>
+    <li>
+      <b>Property:</b> Enter ONLY the exact name of the key you want to check.
+      Do NOT type <code>payload.property_name</code>.
+    </li>
+    <li><b>Operator:</b> Choose how to compare (==, !=, >, <).</li>
+    <li><b>Value:</b> The value to compare the property against.</li>
+  </ul>
+
+  <h3>Outputs</h3>
+  <p>
+    For each rule you create, the node generates a new output. The node will
+    emit a new message containing the filtered array for each matching rule.
+  </p>
+</script>
+
+<script type="text/javascript">
+  RED.nodes.registerType("array-switch", {
+    category: "function",
+    color: "#E2D96E",
+    defaults: {
+      name: { value: "" },
+      rules: { value: [{ property: "", type: "eq", value: "" }] },
+      sortEnabled: { value: false },
+      sortProperty: { value: "" },
+      outputs: { value: 1 },
+    },
+    inputs: 1,
+    outputs: 1,
+    icon: "switch.svg",
+    label: function () {
+      return this.name || "Array Switch";
+    },
+    oneditprepare: function () {
+      $("#node-input-rule-container")
+        .css("min-height", "200px")
+        .css("min-width", "450px")
+        .editableList({
+          addItem: function (container, i, opt) {
+            var rule = opt;
+            if (!rule.hasOwnProperty("property")) {
+              rule = { property: "", type: "eq", value: "" };
+            }
+            var row = $("<div/>", {
+              style: "display:flex; align-items:center; gap:10px; width: 100%;",
+            }).appendTo(container);
+
+            $("<input/>", {
+              class: "node-input-rule-property",
+              type: "text",
+              placeholder: "Property key",
+              style: "width:35%;",
+            })
+              .appendTo(row)
+              .val(rule.property);
+
+            var selectField = $("<select/>", {
+              class: "node-input-rule-type",
+              style: "width:25%;",
+            }).appendTo(row);
+            selectField.append($("<option></option>").val("eq").text("=="));
+            selectField.append($("<option></option>").val("neq").text("!="));
+            selectField.append($("<option></option>").val("gt").text(">"));
+            selectField.append($("<option></option>").val("lt").text("<"));
+            selectField.val(rule.type);
+
+            $("<input/>", {
+              class: "node-input-rule-value",
+              type: "text",
+              placeholder: "Value",
+              style: "width:35%;",
+            })
+              .appendTo(row)
+              .val(rule.value);
+          },
+          removable: true,
+          sortable: true,
+        });
+
+      for (var i = 0; i < this.rules.length; i++) {
+        $("#node-input-rule-container").editableList("addItem", this.rules[i]);
+      }
+    },
+    oneditsave: function () {
+      var rules = $("#node-input-rule-container").editableList("items");
+      var node = this;
+      node.rules = [];
+      rules.each(function (i) {
+        var rule = $(this);
+        var p = rule.find(".node-input-rule-property").val();
+        var t = rule.find(".node-input-rule-type").val();
+        var v = rule.find(".node-input-rule-value").val();
+        if (p) node.rules.push({ property: p, type: t, value: v });
+      });
+      node.outputs = node.rules.length > 0 ? node.rules.length : 1;
+    },
+  });
+</script>
